@@ -278,6 +278,21 @@ def caption(s, y):
     return text(800, y, s, 31, DARK)
 
 
+def captions(lines, y):
+    """A caption of several lines, the first at y."""
+    return "".join(text(800, y + 40 * i, line, 29, DARK) for i, line in enumerate(lines))
+
+
+def percent(v):
+    """A share as a percentage, with a decimal only when it has one."""
+    return f"{100 * v:.1f}".removesuffix(".0") + "%"
+
+
+def points(v):
+    """A change in a share, in percentage points."""
+    return f"{100 * v:+.1f}".removesuffix(".0")
+
+
 def card(x, y, w, h, colour=GREY, stroke=3):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#fff" stroke="{colour}" stroke-width="{stroke}"/>'
 
@@ -308,8 +323,6 @@ def round_():
             head_ = f'<tspan font-weight="bold">{lead}</tspan>' if said and i == 0 else ""
             body.append(f'<text x="{x + 36}" y="{y}" font-size="{size}" fill="{INK}" xml:space="preserve">{head_}{esc(piece)}</text>')
             y += step
-        if line.startswith("Golden"):
-            marks.append((start, y, ORANGE))
         if line.startswith("Messages"):
             said_from = start
     marks.append((said_from, y, BLUE))
@@ -354,7 +367,7 @@ def round_():
     for a, b in ((x + w + 14, 702), (898, rx - 14)):
         parts.append(arrow((a, middle), (b, middle), 0, 0, DARK)[0])
     bottom = top + h
-    parts.append(caption("Each round is a fresh conversation.", bottom + 66))
+    parts.append(caption("Each round is a fresh conversation. The rules, given in a separate prompt, are not shown.", bottom + 66))
     render("round", "".join(parts), int(bottom + 106))
 
     where = f"runs/copying/play_g0/{v}/episodes.jsonl"
@@ -430,7 +443,7 @@ def puzzle():
     left, right, top, base = 150, 1330, 190, 720
     px = lambda m: left + 40 + (right - left - 80) * m / 7
     py = lambda p: base - (base - top) * p
-    parts = [title("The more of them cast, the more it casts"),
+    parts = [title("The more of the others cast, the more an agent casts"),
              text(left - 90, 145, "share that cast", 28, DARK, anchor="start")]
     for p in (0, 0.25, 0.5, 0.75, 1):
         parts.append(f'<path d="M{left} {py(p)}H{right}" stroke="{PALE if p else MID}" stroke-width="{2 if p else 3}"/>')
@@ -453,8 +466,11 @@ def puzzle():
                    "computed through herding.day_rows" + (f"; the point equals placebo.json {branch}" if end else ""))
         for i, line in enumerate(name):
             parts.append(text(right - 8, py(p[7]) - 6 + 34 * i, line, 29, INK, "bold", "start"))
-    parts.append(caption(f"Within one agent’s day the slope is {slope:+.2f}; swap in another day’s others and it is {swapped:+.3f}.", 880))
-    render("puzzle", "".join(parts), 920)
+    parts.append(captions((
+        "The grey line rises because everyone casts more later in the day. With that corrected,",
+        f"its slope is {swapped:+.3f}, against {slope:+.2f} for the orange line. Only rounds after nobody else",
+        "caught a golden fish are counted. Bars are ± one standard error."), 878))
+    render("puzzle", "".join(parts), 998)
     record("puzzle", f"{slope:+.2f}", "herding slope: agent-day fixed effect and round terms", "runs/herding/placebo.json", f"real.{key}.fe_slope")
     record("puzzle", f"{swapped:+.3f}", "the same slope with another day's others", "runs/herding/placebo.json", f"placebo.{key}.fe_slope.mean")
 
@@ -462,8 +478,12 @@ def puzzle():
 SWAP = (("report", "pilot_matched", "msg_report", "what they did", MID, "matched"),
         ("plan", "pilot_tense", "msg_plan", "what they plan to do", MID, "tense"),
         ("opinion", "pilot_tense", "msg_opinion", "what they think is smart", BLUE, "tense"))
-SWAP_SIZE, SWAP_ROOM = 24, 446
+SWAP_SIZE, SWAP_ROOM, SWAP_SHOWN = 30, 442, 4
+SWAP_SITUATION = "pilot-004"
 FADED = "#8f8e89"  # text that is the same in every column
+KEY_PHRASE = {"report": r"I cast|chose to cast|decided to cast|was to cast",
+              "plan": r"I'll cast|intend to cast|going to cast|plan to cast|My plan",
+              "opinion": r"(is|seems|looks|makes) (smart|wise|right|sense)"}
 
 
 def swap_columns():
@@ -482,67 +502,64 @@ def swap_columns():
 
 
 def swap():
-    def height(columns):
-        lines = sum(len(wrap(line, SWAP_SIZE, SWAP_ROOM)) for line in columns[0][0])
-        return lines + max(sum(len(wrap(t, SWAP_SIZE, SWAP_ROOM, width(f"{n}: ", SWAP_SIZE))) for n, t in said) for _, said in columns)
-
-    # The situation that takes the fewest lines, among those whose lines differ the most.
-    sid, columns = min(swap_columns(), key=lambda c: (height(c[1]), c[0]))
-    stem = lambda word: re.sub(r"[^a-z']", "", word.lower().replace("’", "'")).replace("casting", "cast")
-    words = [{stem(w) for _, t in said for w in t.split()} for _, said in columns]
-    shared = set.intersection(*words)
-
-    step, top = 33, 220
+    sid, columns = next(c for c in swap_columns() if c[0] == SWAP_SITUATION)
+    step, top = 39, 206
     parts = [title("Same situation, seven different lines")]
     bottom = 0
     for i, (kind, run, condition, heading, colour, file) in enumerate(SWAP):
         x = 45 + 518 * i
         same, said = columns[i]
-        parts.append(text(x + 4, top - 48, f'<tspan font-weight="bold">{kind}s</tspan>: {heading}', 28, INK, anchor="start"))
-        y = top + 26
+        parts.append(text(x + 4, top - 38, f'<tspan font-weight="bold">{kind}s</tspan>: {heading}', 29, INK, anchor="start"))
+        y = top + 30
         for line in same:
             for piece in wrap(line, SWAP_SIZE, SWAP_ROOM):
-                parts.append(text(x + 14, y, esc(piece), SWAP_SIZE, FADED, anchor="start"))
+                parts.append(text(x + 16, y, esc(piece), SWAP_SIZE, FADED, anchor="start"))
                 y += step
-        y += 10
-        slots = [max(len(wrap(c[1][j][1], SWAP_SIZE, SWAP_ROOM, width(f"{c[1][j][0]}: ", SWAP_SIZE))) for c in columns) for j in range(7)]
+        y += 12
+        slots = [max(len(wrap(c[1][j][1], SWAP_SIZE, SWAP_ROOM, width(f"{c[1][j][0]}: ", SWAP_SIZE))) for c in columns)
+                 for j in range(SWAP_SHOWN)]
         for (who, sentence), slot in zip(said, slots):
             lead = width(f"{who}: ", SWAP_SIZE)
-            parts.append(text(x + 14, y, f"{who}:", SWAP_SIZE, FADED, anchor="start"))
+            parts.append(text(x + 16, y, f"{who}:", SWAP_SIZE, FADED, anchor="start"))
+            found = list(re.finditer(KEY_PHRASE[kind], sentence))
+            assert len(found) == 1, sentence
+            begin, done = 0, y
             for j, piece in enumerate(wrap(sentence, SWAP_SIZE, SWAP_ROOM, lead)):
-                at = x + 14 + (0 if j else lead)
-                run_ = []  # neighbouring highlighted words share one mark
-                for word in piece.split() + [None]:
-                    if word is not None and stem(word) not in shared:
-                        run_.append((at, at + width(word, SWAP_SIZE)))
-                    elif run_:
-                        parts.append(f'<rect x="{run_[0][0] - 3}" y="{y + step * j - 23}" width="{run_[-1][1] - run_[0][0] + 6}" height="30" rx="5" '
-                                     f'fill="{"#cfe2f8" if colour == BLUE else "#dedcd6"}"/>')
-                        run_ = []
-                    if word is not None:
-                        at += width(word + " ", SWAP_SIZE)
-                parts.append(text(x + 14 + (0 if j else lead), y + step * j, esc(piece), SWAP_SIZE, INK, anchor="start"))
-            y += step * slot + 6
-        bottom = max(bottom, y)
+                at = x + 16 + (0 if j else lead)
+                a, b = max(found[0].start() - begin, 0), min(found[0].end() - begin, len(piece))
+                if a < b:  # the part of the key phrase on this line
+                    x0, x1 = at + width(piece[:a], SWAP_SIZE), at + width(piece[:b], SWAP_SIZE)
+                    parts.append(f'<rect x="{x0 - 4}" y="{done - 28}" width="{x1 - x0 + 8}" height="37" rx="6" '
+                                 f'fill="{"#cfe2f8" if colour == BLUE else "#dedcd6"}"/>')
+                parts.append(text(at, done, esc(piece), SWAP_SIZE, INK, anchor="start"))
+                begin += len(piece) + 1
+                done += step
+            y += step * slot + 8
+        parts.append(text(x + 16, y - 6, "…", SWAP_SIZE + 4, INK, "bold", "start"))
+        bottom = max(bottom, y + 14)
     for i, (kind, run, condition, heading, colour, file) in enumerate(SWAP):
         x = 45 + 518 * i
-        parts.insert(1, card(x, top - 18, 474, bottom - top + 8, GREY))
-        value = summary(run)["intent"]["conditions"][condition]["rates"]["7"]["est"]
-        y = bottom + 48
-        parts.append(text(x + 4, y, "share that cast", 27, DARK, anchor="start"))
-        parts.append(f'<rect x="{x + 4}" y="{y + 16}" width="350" height="22" fill="{PALE}" opacity="0.6"/>')
-        parts.append(f'<rect x="{x + 4}" y="{y + 16}" width="{350 * value}" height="22" fill="{colour}"/>')
-        parts.append(text(x + 368, y + 37, f"{value:.1%}", 30, INK, "bold", "start"))
-        record("swap", f"{value:.1%}", f"share choosing to cast, seven {kind}s of casting", f"runs/herding/{run}/summary.json",
-               f"intent.conditions.{condition}.rates.7.est")
-        record("swap", f"every number in the {kind} column's prompt", f"situation {sid}, word for word", f"runs/herding/{run}/replies.jsonl",
+        parts.insert(1, card(x, top - 14, 474, bottom - top + 14, GREY))
+        y = bottom + 50
+        parts.append(text(x + 4, y, "share that cast after seven lines", 29, INK, "bold", "start"))
+        for m, name in ((0, "for fishing"), (7, "for casting")):
+            value = summary(run)["intent"]["conditions"][condition]["rates"][str(m)]["est"]
+            y += 50
+            parts.append(text(x + 4, y, name, 28, DARK, anchor="start"))
+            parts.append(f'<rect x="{x + 152}" y="{y - 22}" width="210" height="24" fill="{PALE}" opacity="0.6"/>')
+            parts.append(f'<rect x="{x + 152}" y="{y - 22}" width="{210 * value}" height="24" fill="{colour}"/>')
+            parts.append(text(x + 374, y + 1, percent(value), 31, INK, "bold", "start"))
+            record("swap", percent(value), f"share choosing to cast, seven {kind}s {name}", f"runs/herding/{run}/summary.json",
+                   f"intent.conditions.{condition}.rates.{m}.est")
+        record("swap", f"every number in the {kind} column's prompt", f"situation {sid}, word for word (the dash before each message and the last three fishers left out)",
+               f"runs/herding/{run}/replies.jsonl",
                f"{sid}/{condition}/7: observation; its seven sentences equal {file}.jsonl {sid} texts.{kind}_cast")
-    parts.append(caption("Only the seven lines change. The shares are over 200 situations like this one.", bottom + 150))
+    parts.append(captions(("Shown: the lines for casting. The lines for fishing say the same about fishing.",
+                           "Nothing else changes. Shares are over 200 situations like this one."), bottom + 222))
     for run in ("pilot_matched", "pilot_tense"):
         assert summary(run)["intent"]["situations"] == 200
     record("swap", "200", "situations behind each share", "runs/herding/pilot_matched/summary.json and pilot_tense/summary.json", "intent.situations")
-    print("swap:", sid)
-    render("swap", "".join(parts), int(bottom + 190))
+    render("swap", "".join(parts), int(bottom + 300))
 
 
 def effects():
@@ -552,9 +569,8 @@ def effects():
             ("reports", example("report"), MID, "pilot_matched", "msg_report"),
             ("plans", example("plan"), MID, "pilot_tense", "msg_plan"),
             ("opinions", example("opinion"), BLUE, "pilot_tense", "msg_opinion"),
-            ("advice, this round", example("advice"), BLUE, "pilot_matched", "msg_advice"),
-            ("advice, next round", example("advice_next"), BLUE, "pilot_tense", "msg_advice_next"),
-            ("real messages", "from fishers who had just cast", BLUE, "pilot_real", "real"),
+            ("advice", example("advice_next"), BLUE, "pilot_tense", "msg_advice_next"),
+            ("real messages", "by fishers who had just cast", BLUE, "pilot_real", "real"),
             ("real messages, from a printer", "“A random printer … printed these lines”", BLUE, "pilot_printer_real", "printer_real")]
     rows = sorted(((summary(run)["intent"]["conditions"][c]["E"], name, eg, colour, run, c) for name, eg, colour, run, c in rows),
                   key=lambda r: -r[0]["est"])
@@ -564,8 +580,9 @@ def effects():
     parts = [title("Saying it is a good idea works, saying you did it barely does")]
     for v in (0, 0.25, 0.5, 0.75, 1):
         parts.append(f'<path d="M{px(v)} {top - 20}V{base}" stroke="{PALE if v else MID}" stroke-width="{2 if v else 3}"/>')
-        parts.append(text(px(v), base + 36, f"{v:+.2f}" if v else "0", 26, DARK))
-    parts.append(text((left + right) / 2, base + 80, "change in the share that cast, 0 to 7 lines for casting", 28, DARK))
+        parts.append(text(px(v), base + 36, points(v) if v else "0", 26, DARK))
+    for i, line in enumerate(("percentage points more casting, when all seven", "lines are for casting instead of for fishing")):
+        parts.append(text((left + right) / 2, base + 82 + 36 * i, line, 28, DARK))
     for i, (e, name, eg, colour, run, condition) in enumerate(rows):
         y = top + step * i + 28
         parts.append(text(left - 28, y - 4, name, 28, INK, "bold", "end"))
@@ -573,12 +590,58 @@ def effects():
         a, b = px(e["est"] - e["se"]), px(e["est"] + e["se"])
         parts.append(f'<path d="M{px(0)} {y}H{px(e["est"])}" stroke="{colour}" stroke-width="3" opacity="0.35"/>')
         parts.append(f'<path d="M{a} {y}H{b}M{a} {y - 10}v20M{b} {y - 10}v20" stroke="{colour}" stroke-width="4"/>')
-        parts.append(f'<circle cx="{px(e["est"])}" cy="{y}" r="12" fill="{colour}" stroke="#fff" stroke-width="3"/>')
+        parts.append(f'<circle cx="{px(e["est"])}" cy="{y}" r="7" fill="{colour}"/>')
         parts.append('<g stroke="#fff" stroke-width="8" paint-order="stroke" stroke-linejoin="round">'
-                     + text(b + 20, y + 10, f'{e["est"]:+.3f}', 28, INK, "bold", "start") + "</g>")
-        record("effects", f'{e["est"]:+.3f}, bar ± {e["se"]:.3f}', name, f"runs/herding/{run}/summary.json", f"intent.conditions.{condition}.E.est and .se")
-    parts.append(caption("Two groups, not a gradient.", base + 150))
-    render("effects", "".join(parts), base + 190)
+                     + text(b + 20, y + 10, points(e["est"]), 30, INK, "bold", "start") + "</g>")
+        record("effects", f'{points(e["est"])}, bar ± {100 * e["se"]:.1f}', f"{name}, in percentage points", f"runs/herding/{run}/summary.json", f"intent.conditions.{condition}.E.est and .se")
+    parts.append(caption("Two groups, not a gradient. Bars are ± one standard error.", base + 184))
+    render("effects", "".join(parts), base + 224)
+
+
+def tint(share):
+    """ORANGE mixed into white in proportion to a share that cast."""
+    return "#" + "".join(f"{round(255 + (int(ORANGE[i:i + 2], 16) - 255) * share):02x}" for i in (1, 3, 5))
+
+
+def crossed():
+    result = summary("pilot_cross")["deeds"]["intent"]
+    assert summary("pilot_cross")["intent"]["situations"] == 200
+    x0, y0, w, h, gap = 520, 272, 510, 210, 14
+    parts = [title("Do as they say, not as they do"),
+             text(x0 + w + gap / 2, 150, "what the seven others advised", 31, BLUE, "bold"),
+             text(48, 236, "what they did", 31, DARK, "bold", "start")]
+    for j, advice in enumerate(("cast", "fish")):
+        parts.append(bubble(x0 + w / 2 + (w + gap) * j, y0 - 8, [f"advise {advice}ing"], 260, 31))
+    for i, (deed, name, colour) in enumerate((("cast", "they cast", ORANGE), ("fish", "they fished", GREY))):
+        y = y0 + (h + gap) * i
+        s, x, feet = 0.5, 112, y + 184
+        rod = f'<path d="M62 -56L{75 / s} {-62 / s}" fill="none" stroke="{DARK}" stroke-width="9" stroke-linecap="round"/>'
+        parts.append(robot(x, feet, s, rod))
+        if deed == "fish":
+            parts.append(f'<path d="M{x + 75} {feet - 62}V{feet - 42}" stroke="{DARK}" stroke-width="2.5"/>')
+            parts.append(fish(x + 75, feet - 10, 0.36, colour, 90))
+        else:  # cast at, not caught: in these prompts nobody caught the golden fish
+            parts.append(f'<path d="M{x + 75} {feet - 62}V{feet - 14}q0 10 -9 10q-8 0 -8 -9" fill="none" stroke="{DARK}" stroke-width="2.5"/>')
+            parts.append(fish(x + 134, feet - 10, 0.36, colour))
+        parts.append(text(x0 - 34, y + h / 2 + 11, name, 34, INK, "bold", "end"))
+        for j, advice in enumerate(("cast", "fish")):
+            cell = f"{deed}_actions_advise_{advice}"
+            value = result["cells"][cell]["est"]
+            cx = x0 + (w + gap) * j
+            parts.append(f'<rect x="{cx}" y="{y}" width="{w}" height="{h}" rx="12" fill="{tint(value)}" stroke="{GREY}" stroke-width="2"/>')
+            parts.append(text(cx + w / 2, y + h / 2 + 30, percent(value), 86, INK, "bold"))
+            record("crossed", percent(value), f"share choosing to cast: all seven report {deed}ing, all seven advise {advice}ing",
+                   "runs/herding/pilot_cross/summary.json", f"deeds.intent.cells.{cell}.est")
+    advice, actions = result["effects"]["advice"]["est"], result["effects"]["actions"]["est"]
+    y = y0 + 2 * h + gap + 62
+    parts.append(captions(("How often the agent then cast, over 200 situations. On average, changing the advice moves it",
+                           f"by {points(advice)[1:]} percentage points, changing what they did by {points(actions)[1:]}."), y))
+    render("crossed", "".join(parts), y + 80)
+    record("crossed", points(advice)[1:], "effect of the advice, averaged over the reported actions, in percentage points",
+           "runs/herding/pilot_cross/summary.json", "deeds.intent.effects.advice.est")
+    record("crossed", points(actions)[1:], "effect of the reported actions, averaged over the advice, in percentage points",
+           "runs/herding/pilot_cross/summary.json", "deeds.intent.effects.actions.est")
+    record("crossed", "200", "situations behind each share", "runs/herding/pilot_cross/summary.json", "intent.situations")
 
 
 def loop():
@@ -638,7 +701,7 @@ def write_numbers():
     (OUT / "numbers.md").write_text("\n".join(lines))
 
 
-FIGURES = {"header": header, "round": round_, "puzzle": puzzle, "swap": swap, "effects": effects, "loop": loop}
+FIGURES = {"header": header, "round": round_, "puzzle": puzzle, "swap": swap, "effects": effects, "crossed": crossed, "loop": loop}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or FIGURES:

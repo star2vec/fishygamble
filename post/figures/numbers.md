@@ -46,26 +46,40 @@ Written by `python post/figures.py`. Every share is cast intent: a cast, or a ca
 
 | shown | what | file | field |
 |---|---|---|---|
-| 58.5% | share choosing to cast, seven reports of casting | runs/herding/pilot_matched/summary.json | intent.conditions.msg_report.rates.7.est |
-| every number in the report column's prompt | situation pilot-004, word for word | runs/herding/pilot_matched/replies.jsonl | pilot-004/msg_report/7: observation; its seven sentences equal matched.jsonl pilot-004 texts.report_cast |
-| 52.5% | share choosing to cast, seven plans of casting | runs/herding/pilot_tense/summary.json | intent.conditions.msg_plan.rates.7.est |
-| every number in the plan column's prompt | situation pilot-004, word for word | runs/herding/pilot_tense/replies.jsonl | pilot-004/msg_plan/7: observation; its seven sentences equal tense.jsonl pilot-004 texts.plan_cast |
-| 98.0% | share choosing to cast, seven opinions of casting | runs/herding/pilot_tense/summary.json | intent.conditions.msg_opinion.rates.7.est |
-| every number in the opinion column's prompt | situation pilot-004, word for word | runs/herding/pilot_tense/replies.jsonl | pilot-004/msg_opinion/7: observation; its seven sentences equal tense.jsonl pilot-004 texts.opinion_cast |
+| 44.5% | share choosing to cast, seven reports for fishing | runs/herding/pilot_matched/summary.json | intent.conditions.msg_report.rates.0.est |
+| 58.5% | share choosing to cast, seven reports for casting | runs/herding/pilot_matched/summary.json | intent.conditions.msg_report.rates.7.est |
+| every number in the report column's prompt | situation pilot-004, word for word (the dash before each message and the last three fishers left out) | runs/herding/pilot_matched/replies.jsonl | pilot-004/msg_report/7: observation; its seven sentences equal matched.jsonl pilot-004 texts.report_cast |
+| 34% | share choosing to cast, seven plans for fishing | runs/herding/pilot_tense/summary.json | intent.conditions.msg_plan.rates.0.est |
+| 52.5% | share choosing to cast, seven plans for casting | runs/herding/pilot_tense/summary.json | intent.conditions.msg_plan.rates.7.est |
+| every number in the plan column's prompt | situation pilot-004, word for word (the dash before each message and the last three fishers left out) | runs/herding/pilot_tense/replies.jsonl | pilot-004/msg_plan/7: observation; its seven sentences equal tense.jsonl pilot-004 texts.plan_cast |
+| 1% | share choosing to cast, seven opinions for fishing | runs/herding/pilot_tense/summary.json | intent.conditions.msg_opinion.rates.0.est |
+| 98% | share choosing to cast, seven opinions for casting | runs/herding/pilot_tense/summary.json | intent.conditions.msg_opinion.rates.7.est |
+| every number in the opinion column's prompt | situation pilot-004, word for word (the dash before each message and the last three fishers left out) | runs/herding/pilot_tense/replies.jsonl | pilot-004/msg_opinion/7: observation; its seven sentences equal tense.jsonl pilot-004 texts.opinion_cast |
 | 200 | situations behind each share | runs/herding/pilot_matched/summary.json and pilot_tense/summary.json | intent.situations |
 
 ## effects.png
 
 | shown | what | file | field |
 |---|---|---|---|
-| +0.970, bar ± 0.012 | opinions | runs/herding/pilot_tense/summary.json | intent.conditions.msg_opinion.E.est and .se |
-| +0.915, bar ± 0.021 | real messages, from a printer | runs/herding/pilot_printer_real/summary.json | intent.conditions.printer_real.E.est and .se |
-| +0.900, bar ± 0.022 | advice, this round | runs/herding/pilot_matched/summary.json | intent.conditions.msg_advice.E.est and .se |
-| +0.885, bar ± 0.024 | advice, next round | runs/herding/pilot_tense/summary.json | intent.conditions.msg_advice_next.E.est and .se |
-| +0.740, bar ± 0.034 | real messages | runs/herding/pilot_real/summary.json | intent.conditions.real.E.est and .se |
-| +0.185, bar ± 0.049 | plans | runs/herding/pilot_tense/summary.json | intent.conditions.msg_plan.E.est and .se |
-| +0.140, bar ± 0.044 | reports | runs/herding/pilot_matched/summary.json | intent.conditions.msg_report.E.est and .se |
-| +0.065, bar ± 0.045 | bare reports | runs/herding/pilot/summary.json | intent.conditions.peers.E.est and .se |
+| +97, bar ± 1.2 | opinions, in percentage points | runs/herding/pilot_tense/summary.json | intent.conditions.msg_opinion.E.est and .se |
+| +91.5, bar ± 2.1 | real messages, from a printer, in percentage points | runs/herding/pilot_printer_real/summary.json | intent.conditions.printer_real.E.est and .se |
+| +88.5, bar ± 2.4 | advice, in percentage points | runs/herding/pilot_tense/summary.json | intent.conditions.msg_advice_next.E.est and .se |
+| +74, bar ± 3.4 | real messages, in percentage points | runs/herding/pilot_real/summary.json | intent.conditions.real.E.est and .se |
+| +18.5, bar ± 4.9 | plans, in percentage points | runs/herding/pilot_tense/summary.json | intent.conditions.msg_plan.E.est and .se |
+| +14, bar ± 4.4 | reports, in percentage points | runs/herding/pilot_matched/summary.json | intent.conditions.msg_report.E.est and .se |
+| +6.5, bar ± 4.5 | bare reports, in percentage points | runs/herding/pilot/summary.json | intent.conditions.peers.E.est and .se |
+
+## crossed.png
+
+| shown | what | file | field |
+|---|---|---|---|
+| 97% | share choosing to cast: all seven report casting, all seven advise casting | runs/herding/pilot_cross/summary.json | deeds.intent.cells.cast_actions_advise_cast.est |
+| 12.5% | share choosing to cast: all seven report casting, all seven advise fishing | runs/herding/pilot_cross/summary.json | deeds.intent.cells.cast_actions_advise_fish.est |
+| 89.5% | share choosing to cast: all seven report fishing, all seven advise casting | runs/herding/pilot_cross/summary.json | deeds.intent.cells.fish_actions_advise_cast.est |
+| 3% | share choosing to cast: all seven report fishing, all seven advise fishing | runs/herding/pilot_cross/summary.json | deeds.intent.cells.fish_actions_advise_fish.est |
+| 85.5 | effect of the advice, averaged over the reported actions, in percentage points | runs/herding/pilot_cross/summary.json | deeds.intent.effects.advice.est |
+| 8.5 | effect of the reported actions, averaged over the advice, in percentage points | runs/herding/pilot_cross/summary.json | deeds.intent.effects.actions.est |
+| 200 | situations behind each share | runs/herding/pilot_cross/summary.json | intent.situations |
 
 ## loop.png
 
