@@ -1,6 +1,6 @@
 # A fishy gamble: LLM agents do as their fellows say, not as they do
 
-> [LessWrong write-up](placeholder)
+> [LessWrong write-up](https://www.lesswrong.com/posts/QfWsiQWnn3b4KFsJe/a-fishy-gamble-llm-agents-do-as-their-fellows-say-not-as)
 
 <img width="1600" height="800" alt="header" src="https://github.com/user-attachments/assets/9d549e32-e706-4414-afc5-2cd39c2ab99a" />
 
